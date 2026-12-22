@@ -6,34 +6,33 @@
 <title>Dashboard de Resultados | Inside Sales</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-/* ── TOKENS (validated dark-mode palette from dataviz skill) ── */
+/* ── TOKENS — visual identity do projeto ── */
 :root {
-  --surface-0:   #0b0b0b;
-  --surface-1:   #191919;
-  --surface-2:   #242424;
-  --surface-3:   #2e2e2e;
-  --border:      #303030;
-  --text-1:      #efefef;
-  --text-2:      #9c9c9c;
-  --text-3:      #616161;
-  --grid:        #303030;
-  --axis:        #474747;
-  /* categorical slots — dark column, validated adjacent-pair */
-  --s1: #338ced;   /* blue   */
-  --s2: #e76624;   /* orange */
-  --s3: #00a888;   /* aqua   */
-  --s4: #d28e05;   /* yellow */
-  --s5: #e24d8b;   /* magenta*/
-  --s6: #0aac23;   /* green  */
-  --s7: #9887ef;   /* violet */
-  --s8: #eb6263;   /* red    */
+  --surface-0:   #0f1117;
+  --surface-1:   #1a1d27;
+  --surface-2:   #23263a;
+  --surface-3:   #2e3250;
+  --border:      #2e3250;
+  --text-1:      #e8eaf6;
+  --text-2:      #8b8fa8;
+  --text-3:      #4a4f6a;
+  --grid:        #2e325040;
+  --axis:        #2e3250;
+  /* brand accent */
+  --s1: #6c63ff;   /* roxo principal  */
+  --s2: #00d4aa;   /* teal            */
+  --s3: #ffd93d;   /* amarelo         */
+  --s4: #ff6b6b;   /* vermelho        */
+  --s5: #9d79f5;   /* roxo claro      */
+  --s6: #38bdf8;   /* azul céu        */
+  --s7: #fb923c;   /* laranja         */
+  --s8: #f472b6;   /* rosa            */
   /* status */
-  --good:     #0aac23;
-  --warning:  #fbb315;
-  --critical: #eb6263;
-  /* sequential blue ramp */
-  --seq-lo: #3b6fbe;
-  --seq-hi: #338ced;
+  --good:     #00d4aa;
+  --warning:  #ffd93d;
+  --critical: #ff6b6b;
+  /* gradient accent */
+  --accent-grad: linear-gradient(135deg, #6c63ff, #00d4aa);
 }
 
 /* ── RESET ── */
@@ -60,7 +59,7 @@ select{font:inherit}
 .logo{
   display:flex;align-items:center;justify-content:center;
   width:30px;height:30px;border-radius:7px;
-  background:var(--s1);color:#fff;font-weight:700;font-size:13px;flex-shrink:0;
+  background:var(--accent-grad);color:#fff;font-weight:700;font-size:13px;flex-shrink:0;
 }
 .topbar-title{font-size:14px;font-weight:600;letter-spacing:.2px}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
@@ -276,8 +275,8 @@ tbody td{padding:9px 10px;color:var(--text-1)}
 const SHEET_ID = '1AE7cJSlLadimVivpwPRyr8uUlz4zX3_aq14Vdvtc1J8';
 const SHEET_NAME = '';   // vazio = primeira aba
 
-// validated categorical palette (dark column, dataviz skill)
-const PALETTE = ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+// paleta visual da empresa
+const PALETTE = ['#6c63ff','#00d4aa','#ffd93d','#ff6b6b','#9d79f5','#38bdf8','#fb923c','#f472b6'];
 
 // ─────────────────────────────────────────────────────────
 //  CHART DEFAULTS
@@ -617,9 +616,8 @@ function buildGeral(rows) {
     const max = entries[0]?.[1]||1;
     // sequential blue: map magnitude to ramp
     const bgs = entries.map(([,v])=>{
-      const t = v/max; // 0..1
-      // interpolate from #3b6fbe to #338ced range
-      return `rgba(51,140,237,${0.4+t*0.6})`;
+      const t = v/max;
+      return `rgba(108,99,255,${0.35+t*0.65})`;
     });
     mkChart('ch-status-g',{type:'bar',data:{
       labels:entries.map(e=>e[0]),
@@ -706,7 +704,7 @@ function buildTime(rows) {
     datasets:[{
       label: dc.vendas?'Vendas Fechadas':'Leads',
       data: vendasVals,
-      backgroundColor: vendasVals.map(v=>`rgba(51,140,237,${0.4+v/maxV*0.6})`),
+      backgroundColor: vendasVals.map(v=>`rgba(108,99,255,${0.35+v/maxV*0.65})`),
       borderRadius:4, borderSkipped:false
     }]
   },options:{
@@ -724,7 +722,7 @@ function buildTime(rows) {
     datasets:[{
       label:'Leads / Contatos',
       data: leadsVals,
-      backgroundColor: leadsVals.map(v=>`rgba(0,168,136,${0.35+v/maxL*0.65})`),
+      backgroundColor: leadsVals.map(v=>`rgba(0,212,170,${0.3+v/maxL*0.7})`),
       borderRadius:4, borderSkipped:false
     }]
   },options:{
@@ -817,7 +815,7 @@ function buildImpacto(rows) {
       datasets:[{
         label:'Registros',
         data:paretoData.map(d=>d.n),
-        backgroundColor:paretoData.map(d=>`rgba(51,140,237,${0.35+d.n/maxN*0.65})`),
+        backgroundColor:paretoData.map(d=>`rgba(108,99,255,${0.3+d.n/maxN*0.7})`),
         borderRadius:4,borderSkipped:false
       }]
     },options:{
