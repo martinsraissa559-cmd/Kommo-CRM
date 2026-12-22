@@ -1,784 +1,1029 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard de Vendas | Inside Sales</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <style>
-    :root {
-      --bg: #0f1117;
-      --surface: #1a1d27;
-      --surface2: #23263a;
-      --border: #2e3250;
-      --accent: #6c63ff;
-      --accent2: #00d4aa;
-      --accent3: #ff6b6b;
-      --accent4: #ffd93d;
-      --text: #e8eaf6;
-      --text-muted: #8b8fa8;
-      --card-shadow: 0 4px 24px rgba(0,0,0,0.4);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard de Resultados | Inside Sales</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── TOKENS (validated dark-mode palette from dataviz skill) ── */
+:root {
+  --surface-0:   #0b0b0b;
+  --surface-1:   #191919;
+  --surface-2:   #242424;
+  --surface-3:   #2e2e2e;
+  --border:      #303030;
+  --text-1:      #efefef;
+  --text-2:      #9c9c9c;
+  --text-3:      #616161;
+  --grid:        #303030;
+  --axis:        #474747;
+  /* categorical slots — dark column, validated adjacent-pair */
+  --s1: #338ced;   /* blue   */
+  --s2: #e76624;   /* orange */
+  --s3: #00a888;   /* aqua   */
+  --s4: #d28e05;   /* yellow */
+  --s5: #e24d8b;   /* magenta*/
+  --s6: #0aac23;   /* green  */
+  --s7: #9887ef;   /* violet */
+  --s8: #eb6263;   /* red    */
+  /* status */
+  --good:     #0aac23;
+  --warning:  #fbb315;
+  --critical: #eb6263;
+  /* sequential blue ramp */
+  --seq-lo: #3b6fbe;
+  --seq-hi: #338ced;
+}
 
-    /* ── TOP BAR ── */
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0 28px;
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .topbar-left { display: flex; align-items: center; gap: 14px; }
-    .logo-icon {
-      width: 34px; height: 34px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 700; color: #fff;
-    }
-    .topbar h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.3px; }
-    .topbar-right { display: flex; align-items: center; gap: 16px; }
-    .badge-sheet {
-      background: rgba(108,99,255,0.15);
-      border: 1px solid rgba(108,99,255,0.3);
-      color: var(--accent);
-      font-size: 11px;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-weight: 500;
-    }
-    #last-update {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-    #status-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: #888;
-      display: inline-block;
-      margin-right: 4px;
-    }
-    #status-dot.ok { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
-    #status-dot.error { background: var(--accent3); }
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;-webkit-text-size-adjust:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--surface-0);
+  color:var(--text-1);
+  min-height:100vh;
+  line-height:1.5;
+}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+select{font:inherit}
 
-    /* ── MAIN LAYOUT ── */
-    .main { padding: 24px 28px; max-width: 1600px; margin: 0 auto; }
+/* ── TOP BAR ── */
+.topbar{
+  display:flex;align-items:center;gap:14px;
+  padding:0 24px;height:52px;
+  background:var(--surface-1);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:200;
+}
+.logo{
+  display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:7px;
+  background:var(--s1);color:#fff;font-weight:700;font-size:13px;flex-shrink:0;
+}
+.topbar-title{font-size:14px;font-weight:600;letter-spacing:.2px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status-pill{
+  display:flex;align-items:center;gap:5px;
+  font-size:11px;color:var(--text-2);
+  padding:3px 9px;border-radius:20px;
+  border:1px solid var(--border);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text-3)}
+.dot.ok{background:var(--good);box-shadow:0 0 5px var(--good)}
+.dot.err{background:var(--critical)}
+.btn-refresh{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 12px;border-radius:6px;
+  background:var(--surface-3);border:1px solid var(--border);
+  font-size:12px;color:var(--text-1);transition:background .15s;
+}
+.btn-refresh:hover{background:var(--surface-2)}
+.btn-refresh svg{flex-shrink:0}
 
-    /* ── FILTERS ── */
-    .filters {
-      display: flex; align-items: center; gap: 12px;
-      flex-wrap: wrap; margin-bottom: 24px;
-    }
-    .filter-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
-    .filter-select {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      cursor: pointer;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .filter-select:hover, .filter-select:focus { border-color: var(--accent); }
-    .btn-refresh {
-      margin-left: auto;
-      background: linear-gradient(135deg, var(--accent), #9d79f5);
-      color: #fff;
-      border: none;
-      padding: 7px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.2s;
-      display: flex; align-items: center; gap: 6px;
-    }
-    .btn-refresh:hover { opacity: 0.88; }
-    .btn-refresh svg { width: 14px; height: 14px; }
+/* ── TABS ── */
+.tabs-nav{
+  display:flex;align-items:center;gap:0;
+  background:var(--surface-1);border-bottom:1px solid var(--border);
+  padding:0 24px;
+  overflow-x:auto;
+}
+.tab-btn{
+  padding:12px 20px;font-size:13px;font-weight:500;
+  color:var(--text-2);border-bottom:2px solid transparent;
+  white-space:nowrap;transition:color .15s,border-color .15s;
+}
+.tab-btn:hover{color:var(--text-1)}
+.tab-btn.active{color:var(--s1);border-bottom-color:var(--s1)}
 
-    /* ── KPI CARDS ── */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      display: flex; flex-direction: column; gap: 8px;
-      box-shadow: var(--card-shadow);
-      transition: transform 0.2s, border-color 0.2s;
-    }
-    .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .kpi-card .kpi-icon {
-      width: 38px; height: 38px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; margin-bottom: 4px;
-    }
-    .kpi-card .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; }
-    .kpi-card .kpi-value { font-size: 28px; font-weight: 700; line-height: 1; }
-    .kpi-card .kpi-sub { font-size: 11px; color: var(--text-muted); }
-    .kpi-card .kpi-trend { font-size: 12px; font-weight: 600; }
-    .kpi-card .kpi-trend.up { color: var(--accent2); }
-    .kpi-card .kpi-trend.down { color: var(--accent3); }
+/* ── FILTERS ── */
+.filters-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:14px 24px;background:var(--surface-1);
+  border-bottom:1px solid var(--border);
+}
+.filter-label{font-size:11px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.filter-select{
+  appearance:none;
+  background:var(--surface-2);border:1px solid var(--border);
+  color:var(--text-1);padding:6px 28px 6px 10px;border-radius:6px;
+  font-size:12px;cursor:pointer;outline:none;
+  background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239c9c9c' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+  transition:border-color .15s;
+}
+.filter-select:focus{border-color:var(--s1)}
 
-    /* ── CHARTS ROW ── */
-    .charts-row {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 900px) {
-      .charts-row { grid-template-columns: 1fr; }
-    }
-    .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: var(--card-shadow);
-    }
-    .chart-card h2 {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      margin-bottom: 18px;
-    }
-    .chart-wrap { position: relative; }
+/* ── PAGE ── */
+.page{display:none;padding:24px;max-width:1440px;margin:0 auto}
+.page.active{display:block}
 
-    /* ── CHARTS ROW 2 ── */
-    .charts-row2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 900px) {
-      .charts-row2 { grid-template-columns: 1fr; }
-    }
+/* ── KPI ROW ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi-tile{
+  background:var(--surface-1);border:1px solid var(--border);border-radius:10px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:4px;
+}
+.kpi-tile .label{font-size:11px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.kpi-tile .value{font-size:26px;font-weight:700;color:var(--text-1);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi-tile .sub{font-size:11px;color:var(--text-2)}
+.kpi-tile .delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;margin-top:2px}
+.delta.up{color:#53c556}.delta.down{color:var(--critical)}.delta.neu{color:var(--text-2)}
 
-    /* ── FUNNEL ── */
-    .funnel-wrap { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
-    .funnel-step {
-      display: flex; align-items: center; gap: 12px;
-    }
-    .funnel-label { font-size: 12px; color: var(--text-muted); width: 110px; flex-shrink: 0; }
-    .funnel-bar-wrap { flex: 1; background: var(--surface2); border-radius: 6px; height: 28px; overflow: hidden; }
-    .funnel-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 12px; font-weight: 700; color: #fff; transition: width 1s ease; }
-    .funnel-pct { font-size: 11px; color: var(--text-muted); width: 46px; text-align: right; flex-shrink: 0; }
+/* ── GRID LAYOUTS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.grid-12{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px}
+@media(max-width:900px){.grid-2,.grid-3,.grid-21,.grid-12{grid-template-columns:1fr}}
 
-    /* ── TABLE ── */
-    .table-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: var(--card-shadow);
-      margin-bottom: 24px;
-    }
-    .table-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 16px;
-    }
-    .table-header h2 {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-    }
-    .table-search {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      width: 200px;
-      outline: none;
-    }
-    .table-search:focus { border-color: var(--accent); }
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%; border-collapse: collapse;
-      font-size: 13px;
-    }
-    thead th {
-      text-align: left;
-      padding: 10px 12px;
-      background: var(--surface2);
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-      border-bottom: 1px solid var(--border);
-    }
-    thead th:first-child { border-radius: 8px 0 0 8px; }
-    thead th:last-child  { border-radius: 0 8px 8px 0; }
-    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
-    tbody tr:hover { background: var(--surface2); }
-    tbody td { padding: 10px 12px; color: var(--text); }
-    .chip {
-      display: inline-block;
-      padding: 2px 9px; border-radius: 20px;
-      font-size: 11px; font-weight: 600;
-    }
-    .chip-green { background: rgba(0,212,170,0.15); color: var(--accent2); }
-    .chip-red   { background: rgba(255,107,107,0.15); color: var(--accent3); }
-    .chip-yellow{ background: rgba(255,217,61,0.15);  color: var(--accent4); }
-    .chip-blue  { background: rgba(108,99,255,0.15);  color: var(--accent); }
+/* ── CHART CARD ── */
+.card{
+  background:var(--surface-1);border:1px solid var(--border);border-radius:10px;
+  padding:20px;
+}
+.card-title{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:16px}
+.chart-wrap{position:relative}
 
-    /* ── EMPTY / LOADING / ERROR ── */
-    .state-box {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding: 60px 20px; gap: 12px;
-      color: var(--text-muted); font-size: 14px;
-    }
-    .state-box .icon { font-size: 40px; }
-    .state-box .msg  { font-size: 13px; line-height: 1.6; text-align: center; max-width: 400px; }
-    .state-box a { color: var(--accent); text-decoration: none; }
+/* ── METER LIST (meta vs realizado) ── */
+.meter-list{display:flex;flex-direction:column;gap:14px}
+.meter-row{display:flex;flex-direction:column;gap:4px}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline}
+.meter-name{font-size:12px;color:var(--text-1);font-weight:500}
+.meter-nums{font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.meter-track{height:7px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.meter-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.meter-pct{font-size:10px;font-weight:700;margin-top:2px}
+.meter-pct.good{color:#53c556}.meter-pct.warn{color:var(--warning)}.meter-pct.crit{color:var(--critical)}
 
-    /* ── SCROLL BAR ── */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+/* ── FUNNEL ── */
+.funnel-list{display:flex;flex-direction:column;gap:10px}
+.funnel-row{display:flex;align-items:center;gap:10px}
+.funnel-step-name{font-size:11px;color:var(--text-2);width:110px;flex-shrink:0;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.funnel-track{flex:1;background:var(--surface-3);border-radius:4px;height:28px;overflow:hidden;position:relative}
+.funnel-bar{
+  height:100%;border-radius:4px;
+  display:flex;align-items:center;padding-left:10px;
+  font-size:12px;font-weight:700;color:#fff;
+  transition:width .9s cubic-bezier(.4,0,.2,1);
+}
+.funnel-pct-out{font-size:11px;color:var(--text-2);width:48px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
 
-    /* ── LOADING SPINNER ── */
-    .spinner {
-      width: 32px; height: 32px;
-      border: 3px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+/* ── TABLE ── */
+.table-search-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.search-input{
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text-1);
+  padding:6px 10px;border-radius:6px;font-size:12px;width:220px;outline:none;
+}
+.search-input:focus{border-color:var(--s1)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+thead th{
+  text-align:left;padding:8px 10px;
+  background:var(--surface-2);color:var(--text-2);font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+thead th:first-child{border-radius:6px 0 0 6px}
+thead th:last-child {border-radius:0 6px 6px 0}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface-2)}
+tbody td{padding:9px 10px;color:var(--text-1)}
+.chip{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;
+}
+.chip-green{background:rgba(10,172,35,.15);color:#53c556}
+.chip-red  {background:rgba(235,98,99,.15);color:var(--s8)}
+.chip-yellow{background:rgba(251,179,21,.15);color:var(--warning)}
+.chip-blue {background:rgba(51,140,237,.15);color:var(--s1)}
+.chip-gray {background:var(--surface-3);color:var(--text-2)}
+.empty-cell{color:var(--text-3)}
 
-    .section-title {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      margin-bottom: 14px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-  </style>
+/* ── STATE BOXES ── */
+.state-box{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:400px;gap:14px;padding:40px;
+}
+.state-icon{font-size:38px}
+.state-title{font-size:15px;font-weight:600;color:var(--text-1)}
+.state-msg{font-size:12px;color:var(--text-2);line-height:1.7;text-align:center;max-width:420px}
+.state-msg code{color:var(--warning);background:var(--surface-2);padding:2px 5px;border-radius:4px}
+.state-msg a{color:var(--s1);text-decoration:none}
+.spinner{width:28px;height:28px;border:2.5px solid var(--border);border-top-color:var(--s1);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface-0)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
 </head>
 <body>
 
 <!-- TOP BAR -->
-<div class="topbar">
-  <div class="topbar-left">
-    <div class="logo-icon">IS</div>
-    <h1>Inside Sales &mdash; Dashboard de Resultados</h1>
-  </div>
+<header class="topbar">
+  <div class="logo">IS</div>
+  <span class="topbar-title">Dashboard de Resultados — Inside Sales</span>
   <div class="topbar-right">
-    <span class="badge-sheet">Google Sheets</span>
-    <span id="last-update"><span id="status-dot"></span>Carregando...</span>
+    <div class="status-pill"><span class="dot" id="dot"></span><span id="status-txt">Carregando…</span></div>
+    <button class="btn-refresh" onclick="reload()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Atualizar
+    </button>
   </div>
+</header>
+
+<!-- TAB NAV -->
+<nav class="tabs-nav" id="tabs-nav">
+  <button class="tab-btn active" data-tab="visao-geral">Visão Geral</button>
+  <button class="tab-btn" data-tab="time">Time</button>
+  <button class="tab-btn" data-tab="impacto">Impacto no Negócio</button>
+</nav>
+
+<!-- FILTERS -->
+<div class="filters-bar" id="filters-bar" style="display:none">
+  <span class="filter-label">Filtrar:</span>
+  <select class="filter-select" id="f-period">
+    <option value="all">Todo o período</option>
+    <option value="30">Últimos 30 dias</option>
+    <option value="90">Últimos 90 dias</option>
+    <option value="7">Últimos 7 dias</option>
+  </select>
+  <select class="filter-select" id="f-vendedor"><option value="">Todos os vendedores</option></select>
+  <select class="filter-select" id="f-produto"><option value="">Todos os produtos</option></select>
+  <select class="filter-select" id="f-status"><option value="">Todos os status</option></select>
 </div>
 
-<!-- MAIN CONTENT -->
-<div class="main" id="main-content">
-  <div class="state-box" id="loading-box">
+<!-- PAGES -->
+<main id="pages">
+  <div class="state-box" id="loading">
     <div class="spinner"></div>
-    <div class="msg">Buscando dados da planilha...</div>
+    <div class="state-msg">Buscando dados da planilha…</div>
   </div>
-</div>
+
+  <div class="page" id="page-visao-geral"></div>
+  <div class="page" id="page-time"></div>
+  <div class="page" id="page-impacto"></div>
+</main>
 
 <script>
-// ─────────────────────────────────────────────
+'use strict';
+// ─────────────────────────────────────────────────────────
 //  CONFIG
-// ─────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────
 const SHEET_ID = '1AE7cJSlLadimVivpwPRyr8uUlz4zX3_aq14Vdvtc1J8';
-const SHEET_NAME = ''; // deixe vazio para pegar a primeira aba
+const SHEET_NAME = '';   // vazio = primeira aba
 
-// ─────────────────────────────────────────────
-//  FETCH GOOGLE SHEETS via gviz/tq
-// ─────────────────────────────────────────────
-async function fetchSheetData(sheetName = '') {
-  const sheetParam = sheetName ? `&sheet=${encodeURIComponent(sheetName)}` : '';
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json${sheetParam}`;
+// validated categorical palette (dark column, dataviz skill)
+const PALETTE = ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+
+// ─────────────────────────────────────────────────────────
+//  CHART DEFAULTS
+// ─────────────────────────────────────────────────────────
+Chart.defaults.color          = '#9c9c9c';
+Chart.defaults.borderColor    = '#303030';
+Chart.defaults.font.family    = 'system-ui,-apple-system,"Segoe UI",sans-serif';
+Chart.defaults.font.size      = 11;
+Chart.defaults.plugins.tooltip.backgroundColor = '#191919';
+Chart.defaults.plugins.tooltip.borderColor     = '#303030';
+Chart.defaults.plugins.tooltip.borderWidth     = 1;
+Chart.defaults.plugins.tooltip.padding         = 10;
+Chart.defaults.plugins.tooltip.titleColor      = '#efefef';
+Chart.defaults.plugins.tooltip.bodyColor       = '#9c9c9c';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.boxWidth  = 7;
+Chart.defaults.plugins.legend.labels.padding   = 14;
+
+function scaleOpts(axis) {
+  return {
+    grid:{ color:'#303030', lineWidth:.8 },
+    ticks:{ color:'#9c9c9c', maxTicksLimit:axis==='x'?8:6, font:{size:10} },
+    border:{ color:'#474747' }
+  };
+}
+
+// ─────────────────────────────────────────────────────────
+//  FETCH + PARSE GOOGLE SHEETS via gviz/tq
+// ─────────────────────────────────────────────────────────
+async function fetchSheet(sheetName='') {
+  const qs = sheetName ? `&sheet=${encodeURIComponent(sheetName)}` : '';
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json${qs}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const text = await res.text();
-  // Strip the callback wrapper: /*O_o*/\ngoogle.visualization.Query.setResponse({...});
-  const json = JSON.parse(text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*?)\);/)[1]);
-  return parseGvizTable(json.table);
-}
+  let txt = await res.text();
 
-function parseGvizTable(table) {
-  const cols = table.cols.map(c => c.label || c.id);
-  const rows = (table.rows || []).map(row =>
-    row.c.reduce((obj, cell, i) => {
-      obj[cols[i]] = cell ? (cell.v !== null && cell.v !== undefined ? cell.v : '') : '';
-      return obj;
-    }, {})
+  const s = txt.indexOf('google.visualization.Query.setResponse(');
+  if (s === -1) throw new Error('Formato inesperado. Publique a planilha na web.');
+  let jsonStr = txt.slice(s + 'google.visualization.Query.setResponse('.length, txt.lastIndexOf(')'));
+
+  // Fix JS Date literals: Date(2024,0,15) → "2024/01/15"
+  jsonStr = jsonStr.replace(/(?:new )?Date\((\d+),(\d+),(\d+)\)/g, (_,y,m,d) =>
+    `"${y}/${String(+m+1).padStart(2,'0')}/${String(+d).padStart(2,'0')}"`
   );
-  return { cols, rows };
-}
 
-// ─────────────────────────────────────────────
-//  HELPERS
-// ─────────────────────────────────────────────
-const fmt = {
-  num: v => Number(v || 0),
-  currency: v => {
-    const n = Number(String(v).replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 }).format(n);
-  },
-  pct: (a, b) => b ? ((a / b) * 100).toFixed(1) + '%' : '—',
-  date: v => {
-    if (!v) return '';
-    if (typeof v === 'number') {
-      // Google Sheets Date serial
-      const d = new Date((v - 25569) * 86400 * 1000);
-      return d.toLocaleDateString('pt-BR');
-    }
-    return String(v);
+  let obj;
+  try { obj = JSON.parse(jsonStr); }
+  catch(e) { throw new Error(`Resposta inválida: ${e.message}`); }
+
+  if (obj.status === 'error') {
+    throw new Error(obj.errors?.[0]?.message || 'Acesso negado pela API do Google.');
   }
-};
-
-function colMatch(cols, ...keywords) {
-  const kw = keywords.map(k => k.toLowerCase());
-  return cols.find(c => kw.some(k => c.toLowerCase().includes(k))) || null;
+  return parseTable(obj.table);
 }
 
-function sumCol(rows, col) {
-  return rows.reduce((s, r) => s + (parseFloat(String(r[col] || '0').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0), 0);
+function parseTable(t) {
+  const cols  = t.cols.map(c => c.label || c.id);
+  const types = t.cols.map(c => c.type);
+  const rows  = (t.rows||[]).map(row => {
+    const r = {};
+    row.c.forEach((cell,i) => {
+      const display = cell ? (cell.f ?? cell.v ?? '') : '';
+      const raw     = cell ? (cell.v ?? '')           : '';
+      r[cols[i]]           = String(display);
+      r['_v_'+cols[i]]     = raw;          // raw value for aggregation
+      r['_t_'+cols[i]]     = types[i];
+    });
+    return r;
+  });
+  return { cols, types, rows };
 }
 
-function countNonEmpty(rows, col) {
-  return rows.filter(r => r[col] && String(r[col]).trim() !== '').length;
+// ─────────────────────────────────────────────────────────
+//  HELPERS
+// ─────────────────────────────────────────────────────────
+function findCol(cols, ...kws) {
+  const kl = kws.map(k=>k.toLowerCase());
+  return cols.find(c => kl.some(k => c.toLowerCase().includes(k))) || null;
 }
 
-// Detect column names from actual spreadsheet
+function toNum(v) {
+  if (v===null||v===undefined||v==='') return 0;
+  if (typeof v === 'number') return v;
+  const s = String(v).replace(/[^0-9,.\-]/g,'');
+  if (!s) return 0;
+  if (s.includes(',')&&s.includes('.')) return parseFloat(s.replace(/\./g,'').replace(',','.')) || 0;
+  if (s.includes(',')) return parseFloat(s.replace(',','.')) || 0;
+  return parseFloat(s) || 0;
+}
+
+function rawNum(row,col) { return toNum(row['_v_'+col] ?? row[col]); }
+
+function sumCol(rows,col) { return rows.reduce((s,r)=>s+rawNum(r,col), 0); }
+
+function countNE(rows,col) { return rows.filter(r=>r[col]&&String(r[col]).trim()!=='').length; }
+
+function fmtBRL(n) {
+  return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0}).format(n);
+}
+function fmtN(n) { return new Intl.NumberFormat('pt-BR').format(Math.round(n)); }
+function fmtPct(a,b) { return b ? (a/b*100).toFixed(1)+'%' : '—'; }
+
+// percentile
+function pctile(arr, p) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a,b)=>a-b);
+  const i = (p/100)*(s.length-1);
+  const lo = Math.floor(i), hi = Math.ceil(i);
+  return s[lo] + (s[hi]-s[lo])*(i-lo);
+}
+function median(arr) { return pctile(arr,50); }
+
+function groupBy(rows, col) {
+  const m = {};
+  rows.forEach(r => {
+    const k = String(r[col]||'').trim() || '—';
+    if (!m[k]) m[k] = [];
+    m[k].push(r);
+  });
+  return m;
+}
+
+// ─────────────────────────────────────────────────────────
+//  COLUMN AUTO-DETECT
+// ─────────────────────────────────────────────────────────
 function detectCols(cols) {
   return {
-    data:       colMatch(cols, 'data', 'date', 'dia'),
-    vendedor:   colMatch(cols, 'vendedor', 'representante', 'consultor', 'sdr', 'closer', 'rep', 'nome'),
-    leads:      colMatch(cols, 'lead', 'contato', 'prospect'),
-    ligacoes:   colMatch(cols, 'liga', 'call', 'ligação', 'telefo', 'abordagem'),
-    propostas:  colMatch(cols, 'proposta', 'oferta', 'apresenta'),
-    vendas:     colMatch(cols, 'venda', 'fechamento', 'conversão', 'won', 'ganho'),
-    receita:    colMatch(cols, 'receita', 'valor', 'fatura', 'ticket', 'revenue', 'reais', 'r$'),
-    status:     colMatch(cols, 'status', 'etapa', 'fase', 'situação', 'stage'),
-    produto:    colMatch(cols, 'produto', 'product', 'plano', 'solução'),
-    meta:       colMatch(cols, 'meta', 'goal', 'target', 'objetivo'),
+    data:      findCol(cols,'data','date','dia','mês'),
+    vendedor:  findCol(cols,'vendedor','representante','consultor','sdr','closer','agente','nome do','atendente'),
+    leads:     findCol(cols,'lead','prospect','contato'),
+    propostas: findCol(cols,'proposta','oferta','apresenta'),
+    vendas:    findCol(cols,'venda','fechamento','won','ganho','conversão'),
+    receita:   findCol(cols,'receita','valor','fatura','ticket','revenue','reais','r$','faturamento'),
+    meta:      findCol(cols,'meta','goal','target','objetivo'),
+    realizado: findCol(cols,'realizado','atual','achieved'),
+    status:    findCol(cols,'status','etapa','fase','situação','stage','funil'),
+    produto:   findCol(cols,'produto','product','plano','solução','serviço','oferta'),
+    motivo:    findCol(cols,'motivo','assunto','tag','categoria','tabulação','tipo'),
   };
 }
 
-// ─────────────────────────────────────────────
-//  CHART DEFAULT CONFIG
-// ─────────────────────────────────────────────
-Chart.defaults.color = '#8b8fa8';
-Chart.defaults.borderColor = '#2e3250';
-Chart.defaults.font.family = "'Inter','Segoe UI',system-ui,sans-serif";
+// ─────────────────────────────────────────────────────────
+//  FILTER ENGINE
+// ─────────────────────────────────────────────────────────
+let _allData = null;
+let _dc      = null;
 
-const PALETTE = ['#6c63ff','#00d4aa','#ffd93d','#ff6b6b','#a78bfa','#38bdf8','#fb923c'];
+function applyFilters() {
+  if (!_allData) return _allData?.rows || [];
+  let rows = _allData.rows;
+  const fv  = document.getElementById('f-vendedor')?.value;
+  const fpd = document.getElementById('f-produto')?.value;
+  const fst = document.getElementById('f-status')?.value;
+  const fp  = document.getElementById('f-period')?.value;
 
-function lineChartCfg(labels, datasets) {
-  return {
-    type: 'line',
-    data: { labels, datasets: datasets.map((d, i) => ({
-      label: d.label, data: d.data,
-      borderColor: PALETTE[i % PALETTE.length],
-      backgroundColor: PALETTE[i % PALETTE.length] + '18',
-      fill: true, tension: 0.4,
-      pointBackgroundColor: PALETTE[i % PALETTE.length],
-      pointRadius: 4, pointHoverRadius: 6, borderWidth: 2,
-    }))},
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } },
-      scales: {
-        x: { grid: { color: '#2e325040' }, ticks: { maxTicksLimit: 10 } },
-        y: { grid: { color: '#2e325040' }, beginAtZero: true }
-      }
-    }
-  };
+  if (fv  && _dc.vendedor) rows = rows.filter(r=>String(r[_dc.vendedor]).trim()===fv);
+  if (fpd && _dc.produto)  rows = rows.filter(r=>String(r[_dc.produto]).trim()===fpd);
+  if (fst && _dc.status)   rows = rows.filter(r=>String(r[_dc.status]).trim()===fst);
+
+  if (fp && fp!=='all' && _dc.data) {
+    const days = +fp;
+    const cutoff = Date.now() - days*86400000;
+    rows = rows.filter(r => {
+      const d = r[_dc.data];
+      if (!d) return true;
+      const t = new Date(String(d).replace(/(\d{2})\/(\d{2})\/(\d{4})/,'$3-$2-$1')).getTime();
+      return isNaN(t) || t >= cutoff;
+    });
+  }
+  return rows;
 }
 
-function barChartCfg(labels, datasets, horizontal = false) {
-  return {
-    type: 'bar',
-    data: { labels, datasets: datasets.map((d, i) => ({
-      label: d.label, data: d.data,
-      backgroundColor: PALETTE[i % PALETTE.length] + 'cc',
-      borderColor: PALETTE[i % PALETTE.length],
-      borderWidth: 1, borderRadius: 6,
-    }))},
-    options: {
-      indexAxis: horizontal ? 'y' : 'x',
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8 } } },
-      scales: {
-        x: { grid: { color: '#2e325040' }, beginAtZero: true },
-        y: { grid: { color: '#2e325040' } }
-      }
-    }
+function populateFilters(cols, rows) {
+  const fill = (selId, col) => {
+    const sel = document.getElementById(selId);
+    if (!sel || !col) return;
+    const vals = [...new Set(rows.map(r=>String(r[col]||'').trim()).filter(Boolean))].sort();
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = o.textContent = v;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => refreshAllTabs());
   };
+  fill('f-vendedor', _dc.vendedor);
+  fill('f-produto',  _dc.produto);
+  fill('f-status',   _dc.status);
+  document.getElementById('f-period').addEventListener('change', () => refreshAllTabs());
 }
 
-function doughnutCfg(labels, data) {
-  return {
-    type: 'doughnut',
-    data: { labels, datasets: [{ data, backgroundColor: PALETTE, borderColor: '#1a1d27', borderWidth: 3 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      cutout: '68%',
-      plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14, font: { size: 11 } } }
-      }
-    }
-  };
+// ─────────────────────────────────────────────────────────
+//  CHART REGISTRY (destroy before re-create)
+// ─────────────────────────────────────────────────────────
+const _charts = {};
+function mkChart(id, cfg) {
+  _charts[id]?.destroy();
+  const c = document.getElementById(id);
+  if (!c) return;
+  _charts[id] = new Chart(c, cfg);
 }
 
-// ─────────────────────────────────────────────
-//  BUILD DASHBOARD
-// ─────────────────────────────────────────────
-function buildDashboard(cols, rows, allSheets) {
-  const main = document.getElementById('main-content');
-  const dc = detectCols(cols);
+// ─────────────────────────────────────────────────────────
+//  TAB 1: VISÃO GERAL
+// ─────────────────────────────────────────────────────────
+function buildGeral(rows) {
+  const dc = _dc;
+  const pg = document.getElementById('page-visao-geral');
 
-  // ── KPIs ──────────────────────────────
-  const totalLeads     = dc.leads     ? countNonEmpty(rows, dc.leads)    : rows.length;
-  const totalLigacoes  = dc.ligacoes  ? sumCol(rows, dc.ligacoes)        : 0;
-  const totalPropostas = dc.propostas ? sumCol(rows, dc.propostas)       : 0;
-  const totalVendas    = dc.vendas    ? sumCol(rows, dc.vendas)          : 0;
-  const totalReceita   = dc.receita   ? sumCol(rows, dc.receita)         : 0;
-  const taxaConv       = totalLeads   ? (totalVendas / totalLeads * 100).toFixed(1) : 0;
-  const ticketMedio    = totalVendas  ? totalReceita / totalVendas       : 0;
+  const totalLeads    = dc.leads    ? countNE(rows,dc.leads)    : rows.length;
+  const totalProp     = dc.propostas? sumCol(rows,dc.propostas) : 0;
+  const totalVendas   = dc.vendas   ? sumCol(rows,dc.vendas)    : 0;
+  const totalReceita  = dc.receita  ? sumCol(rows,dc.receita)   : 0;
+  const totalMeta     = dc.meta     ? sumCol(rows,dc.meta)      : 0;
+  const totalReal     = dc.realizado? sumCol(rows,dc.realizado) : 0;
+  const taxaConv      = totalLeads  ? (totalVendas/totalLeads*100).toFixed(1) : '—';
+  const ticketMedio   = totalVendas ? totalReceita/totalVendas : 0;
+  const metaPct       = totalMeta   ? (totalReceita||totalReal)/totalMeta*100 : 0;
 
+  // ── KPI tiles
   const kpis = [
-    { label: 'Total de Leads',     value: totalLeads.toLocaleString('pt-BR'),    icon: '👥', color: '#6c63ff20', sub: 'Leads na base' },
-    { label: 'Ligações Realizadas', value: totalLigacoes > 0 ? totalLigacoes.toLocaleString('pt-BR') : rows.length.toLocaleString('pt-BR'), icon: '📞', color: '#00d4aa20', sub: 'Contatos ativos' },
-    { label: 'Propostas Enviadas',  value: totalPropostas > 0 ? totalPropostas.toLocaleString('pt-BR') : '—', icon: '📄', color: '#ffd93d20', sub: 'Oportunidades abertas' },
-    { label: 'Vendas Fechadas',     value: totalVendas > 0 ? totalVendas.toLocaleString('pt-BR') : '—', icon: '🏆', color: '#ff6b6b20', sub: 'Negócios ganhos' },
-    { label: 'Taxa de Conversão',   value: totalVendas > 0 ? taxaConv + '%' : '—', icon: '📈', color: '#a78bfa20', sub: 'Leads → Vendas' },
-    { label: 'Receita Total',       value: totalReceita > 0 ? fmt.currency(totalReceita) : '—', icon: '💰', color: '#38bdf820', sub: dc.receita ? `Col: ${dc.receita}` : 'Não detectada' },
-    { label: 'Ticket Médio',        value: ticketMedio > 0 ? fmt.currency(ticketMedio) : '—', icon: '🎯', color: '#fb923c20', sub: 'Por venda fechada' },
-    { label: 'Registros',           value: rows.length.toLocaleString('pt-BR'), icon: '📋', color: '#6c63ff20', sub: 'Total de linhas' },
+    {label:'Leads / Contatos', value:fmtN(totalLeads),         sub:'Total de registros'},
+    {label:'Propostas Enviadas',value:totalProp>0?fmtN(totalProp):'—', sub:dc.propostas||'Col não detectada'},
+    {label:'Vendas Fechadas',   value:totalVendas>0?fmtN(totalVendas):'—', sub:dc.vendas||'Col não detectada'},
+    {label:'Taxa de Conversão', value:taxaConv!=='—'?taxaConv+'%':'—', sub:'Leads → Vendas'},
+    {label:'Receita Total',     value:totalReceita>0?fmtBRL(totalReceita):'—', sub:dc.receita||'Col não detectada'},
+    {label:'Ticket Médio',      value:ticketMedio>0?fmtBRL(ticketMedio):'—', sub:'Por venda fechada'},
+    ...(totalMeta>0?[{label:'Meta Atingida', value:metaPct.toFixed(0)+'%', sub:`Meta: ${fmtBRL(totalMeta)}`,
+        delta:metaPct>=100?'up':metaPct>=70?'neu':'down',
+        deltaText:metaPct>=100?'✓ Acima da meta':metaPct>=70?'Em andamento':'Abaixo da meta'}]:[]),
+    {label:'Total de Registros',value:fmtN(rows.length), sub:'Linhas na planilha'},
   ];
 
-  // ── GROUP BY DATE for line chart ──────
-  const byDate = {};
-  rows.forEach(r => {
-    const dateKey = dc.data ? fmt.date(r[dc.data]) : 'Sem data';
-    if (!byDate[dateKey]) byDate[dateKey] = { leads: 0, propostas: 0, vendas: 0, receita: 0 };
-    byDate[dateKey].leads++;
-    if (dc.propostas) byDate[dateKey].propostas += parseFloat(r[dc.propostas] || 0);
-    if (dc.vendas)    byDate[dateKey].vendas    += parseFloat(r[dc.vendas] || 0);
-    if (dc.receita)   byDate[dateKey].receita   += parseFloat(String(r[dc.receita] || '0').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
-  });
-  const dateLabels = Object.keys(byDate).sort();
-  const leadsData     = dateLabels.map(d => byDate[d].leads);
-  const propostasData = dateLabels.map(d => byDate[d].propostas);
-  const vendasData    = dateLabels.map(d => byDate[d].vendas);
+  // ── Funnel stages (from status/etapa col or manual)
+  const funnelStages = buildFunnelStages(rows, dc);
 
-  // ── GROUP BY VENDEDOR ──────────────────
-  const byVendedor = {};
-  if (dc.vendedor) {
-    rows.forEach(r => {
-      const v = String(r[dc.vendedor] || 'N/A').trim();
-      if (!byVendedor[v]) byVendedor[v] = { leads: 0, vendas: 0, receita: 0 };
-      byVendedor[v].leads++;
-      if (dc.vendas)  byVendedor[v].vendas  += parseFloat(r[dc.vendas] || 0);
-      if (dc.receita) byVendedor[v].receita += parseFloat(String(r[dc.receita] || '0').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
-    });
-  }
-  const vendedorNames = Object.keys(byVendedor);
+  // ── Meta vs Realizado meters (if meta col detected)
+  const hasMeta = dc.meta && totalMeta>0;
 
-  // ── GROUP BY STATUS ────────────────────
-  const byStatus = {};
-  if (dc.status) {
-    rows.forEach(r => {
-      const s = String(r[dc.status] || 'N/A').trim();
-      byStatus[s] = (byStatus[s] || 0) + 1;
-    });
-  }
+  // ── Date evolution (group by data col)
+  const { dateLabels, leadsArr, propArr, vendasArr } = buildDateSeries(rows, dc);
 
-  // ── GROUP BY PRODUTO ──────────────────
-  const byProduto = {};
-  if (dc.produto) {
-    rows.forEach(r => {
-      const p = String(r[dc.produto] || 'N/A').trim();
-      byProduto[p] = (byProduto[p] || 0) + 1;
-    });
-  }
+  pg.innerHTML = `
+    <div class="kpi-row" id="kpi-row-g"></div>
 
-  // ── RENDER HTML ───────────────────────
-  main.innerHTML = `
-    <div class="filters">
-      <span class="filter-label">Filtrar por:</span>
-      ${dc.vendedor ? `
-        <select class="filter-select" id="filter-vendedor">
-          <option value="">Todos os Vendedores</option>
-          ${vendedorNames.map(v => `<option value="${v}">${v}</option>`).join('')}
-        </select>` : ''}
+    ${hasMeta ? `
+    <div class="grid-21">
+      <div class="card">
+        <div class="card-title">Evolução de Resultados por Data</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="ch-line-g"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Meta vs. Realizado</div>
+        <div class="meter-list" id="meters-g"></div>
+      </div>
+    </div>` : `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Evolução de Resultados por Data</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="ch-line-g"></canvas></div>
+    </div>`}
+
+    <div class="grid-21">
+      <div class="card">
+        <div class="card-title">Funil de Conversão</div>
+        <div class="funnel-list" id="funnel-g"></div>
+      </div>
       ${dc.status ? `
-        <select class="filter-select" id="filter-status">
-          <option value="">Todos os Status</option>
-          ${Object.keys(byStatus).map(s => `<option value="${s}">${s}</option>`).join('')}
-        </select>` : ''}
-      ${allSheets.length > 1 ? `
-        <select class="filter-select" id="filter-sheet">
-          ${allSheets.map(s => `<option value="${s}">${s}</option>`).join('')}
-        </select>` : ''}
-      <button class="btn-refresh" onclick="reloadData()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
-          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-        </svg>
-        Atualizar
-      </button>
-    </div>
-
-    <!-- KPI CARDS -->
-    <div class="kpi-grid">
-      ${kpis.map(k => `
-        <div class="kpi-card">
-          <div class="kpi-icon" style="background:${k.color}">${k.icon}</div>
-          <div class="kpi-label">${k.label}</div>
-          <div class="kpi-value">${k.value}</div>
-          <div class="kpi-sub">${k.sub}</div>
-        </div>`).join('')}
-    </div>
-
-    <!-- CHARTS ROW 1 -->
-    <div class="charts-row">
-      <div class="chart-card">
-        <h2>Evolução Diária de Resultados</h2>
-        <div class="chart-wrap" style="height:260px">
-          <canvas id="chart-line"></canvas>
-        </div>
-      </div>
-      <div class="chart-card">
-        <h2>${Object.keys(byStatus).length ? 'Distribuição por Status' : (Object.keys(byProduto).length ? 'Distribuição por Produto' : 'Registros por Período')}</h2>
-        <div class="chart-wrap" style="height:260px">
-          <canvas id="chart-donut"></canvas>
-        </div>
-      </div>
-    </div>
-
-    <!-- CHARTS ROW 2 -->
-    <div class="charts-row2">
-      ${dc.vendedor ? `
-      <div class="chart-card">
-        <h2>Performance por Vendedor</h2>
-        <div class="chart-wrap" style="height:240px">
-          <canvas id="chart-vendedor"></canvas>
-        </div>
+      <div class="card">
+        <div class="card-title">Distribuição por Status / Etapa</div>
+        <div class="chart-wrap" style="height:200px"><canvas id="ch-status-g"></canvas></div>
       </div>` : '<div></div>'}
-      <div class="chart-card">
-        <h2>Funil de Conversão</h2>
-        <div class="funnel-wrap" id="funnel-wrap"></div>
+    </div>
+  `;
+
+  // KPI tiles
+  const kr = document.getElementById('kpi-row-g');
+  kpis.forEach(k => {
+    const tile = document.createElement('div');
+    tile.className = 'kpi-tile';
+    tile.innerHTML = `
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      ${k.delta?`<div class="delta ${k.delta}">${k.deltaText}</div>`:''}
+      <div class="sub">${k.sub}</div>`;
+    kr.appendChild(tile);
+  });
+
+  // Line chart: evolução diária
+  if (document.getElementById('ch-line-g')) {
+    const datasets = [];
+    if (leadsArr.some(v=>v>0))  datasets.push({label:'Leads/Registros',data:leadsArr,borderColor:PALETTE[0],backgroundColor:PALETTE[0]+'22',fill:true,tension:.4,pointRadius:3,borderWidth:2});
+    if (propArr.some(v=>v>0))   datasets.push({label:'Propostas',data:propArr,borderColor:PALETTE[2],backgroundColor:PALETTE[2]+'22',fill:true,tension:.4,pointRadius:3,borderWidth:2});
+    if (vendasArr.some(v=>v>0)) datasets.push({label:'Vendas',data:vendasArr,borderColor:PALETTE[5],backgroundColor:PALETTE[5]+'22',fill:true,tension:.4,pointRadius:3,borderWidth:2});
+    mkChart('ch-line-g',{type:'line',data:{labels:dateLabels,datasets},options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top'}},
+      scales:{x:{...scaleOpts('x'),ticks:{...scaleOpts('x').ticks,maxRotation:45}},y:{...scaleOpts('y'),beginAtZero:true}}
+    }});
+  }
+
+  // Meta vs Realizado meters
+  if (hasMeta) {
+    const metersEl = document.getElementById('meters-g');
+    if (dc.vendedor) {
+      // per-vendedor meters
+      const byV = groupBy(rows, dc.vendedor);
+      const topV = Object.entries(byV)
+        .map(([n,rs])=>({n,meta:sumCol(rs,dc.meta),real:dc.realizado?sumCol(rs,dc.realizado):sumCol(rs,dc.receita||dc.vendas||dc.leads)}))
+        .filter(x=>x.meta>0).sort((a,b)=>b.meta-a.meta).slice(0,6);
+      metersEl.innerHTML = topV.map(x=>{
+        const pct=Math.min(x.real/x.meta*100,100).toFixed(0);
+        const cls=pct>=100?'good':pct>=70?'warn':'crit';
+        return `<div class="meter-row">
+          <div class="meter-top"><span class="meter-name">${x.n}</span><span class="meter-nums">${fmtBRL(x.real)} / ${fmtBRL(x.meta)}</span></div>
+          <div class="meter-track"><div class="meter-fill" style="width:${pct}%;background:${pct>=100?'#0aac23':pct>=70?'#fbb315':'#eb6263'}"></div></div>
+          <div class="meter-pct ${cls}">${pct}% da meta</div>
+        </div>`;
+      }).join('');
+    } else {
+      // single global meter
+      const pct = Math.min(metaPct,100).toFixed(0);
+      const cls = metaPct>=100?'good':metaPct>=70?'warn':'crit';
+      metersEl.innerHTML = `<div class="meter-row">
+        <div class="meter-top"><span class="meter-name">Meta Global</span><span class="meter-nums">${fmtBRL(totalReceita>0?totalReceita:totalReal)} / ${fmtBRL(totalMeta)}</span></div>
+        <div class="meter-track"><div class="meter-fill" style="width:${pct}%;background:${metaPct>=100?'#0aac23':metaPct>=70?'#fbb315':'#eb6263'}"></div></div>
+        <div class="meter-pct ${cls}">${pct}% da meta atingida</div>
+      </div>`;
+    }
+  }
+
+  // Funnel
+  renderFunnel('funnel-g', funnelStages);
+
+  // Status bar chart (horizontal ranked bars, one hue — sequential blue)
+  if (dc.status && document.getElementById('ch-status-g')) {
+    const byS = groupBy(rows, dc.status);
+    const entries = Object.entries(byS).map(([k,rs])=>([k,rs.length])).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const max = entries[0]?.[1]||1;
+    // sequential blue: map magnitude to ramp
+    const bgs = entries.map(([,v])=>{
+      const t = v/max; // 0..1
+      // interpolate from #3b6fbe to #338ced range
+      return `rgba(51,140,237,${0.4+t*0.6})`;
+    });
+    mkChart('ch-status-g',{type:'bar',data:{
+      labels:entries.map(e=>e[0]),
+      datasets:[{label:'Registros',data:entries.map(e=>e[1]),backgroundColor:bgs,borderRadius:4,borderSkipped:false}]
+    },options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{...scaleOpts('x'),beginAtZero:true},y:{...scaleOpts('y')}}
+    }});
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+//  TAB 2: TIME
+// ─────────────────────────────────────────────────────────
+function buildTime(rows) {
+  const dc = _dc;
+  const pg = document.getElementById('page-time');
+
+  if (!dc.vendedor) {
+    pg.innerHTML = `<div class="state-box"><div class="state-icon">👤</div><div class="state-title">Coluna de vendedor não encontrada</div><div class="state-msg">Adicione uma coluna com nome "Vendedor", "Representante", "Consultor" ou similar na planilha.</div></div>`;
+    return;
+  }
+
+  const byV = groupBy(rows, dc.vendedor);
+  const stats = Object.entries(byV).map(([nome,rs]) => {
+    const leads   = rs.length;
+    const prop    = dc.propostas ? sumCol(rs,dc.propostas) : 0;
+    const vendas  = dc.vendas    ? sumCol(rs,dc.vendas)    : 0;
+    const receita = dc.receita   ? sumCol(rs,dc.receita)   : 0;
+    const meta    = dc.meta      ? sumCol(rs,dc.meta)      : 0;
+    const conv    = leads ? (vendas/leads*100).toFixed(1) : '0.0';
+    const metaPct = meta  ? (receita/meta*100).toFixed(0) : null;
+    return {nome,leads,prop,vendas,receita,meta,conv,metaPct};
+  }).sort((a,b)=>b.vendas-a.vendas||b.leads-a.leads);
+
+  const top = stats.slice(0,10);
+
+  pg.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Ranking por Vendas Fechadas</div>
+        <div class="chart-wrap" style="height:${Math.max(200,top.length*32)}px"><canvas id="ch-rank-vendas"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ranking por Leads / Contatos</div>
+        <div class="chart-wrap" style="height:${Math.max(200,top.length*32)}px"><canvas id="ch-rank-leads"></canvas></div>
       </div>
     </div>
-
-    <!-- TABLE -->
-    <div class="table-card">
-      <div class="table-header">
-        <h2>Dados Detalhados (${rows.length} registros)</h2>
-        <input class="table-search" id="table-search" placeholder="Buscar..." oninput="filterTable(this.value)" />
-      </div>
+    <div class="card">
+      <div class="card-title">Desempenho Individual</div>
       <div class="table-wrap">
-        <table id="data-table">
-          <thead>
-            <tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>
-          </thead>
-          <tbody id="table-body"></tbody>
+        <table>
+          <thead><tr>
+            <th>#</th><th>Vendedor</th><th>Leads</th>
+            ${dc.propostas?'<th>Propostas</th>':''}
+            ${dc.vendas?'<th>Vendas</th>':''}
+            <th>Conversão</th>
+            ${dc.receita?'<th>Receita</th>':''}
+            ${dc.meta?'<th>Meta</th>':''}
+            ${dc.meta?'<th>% Meta</th>':''}
+          </tr></thead>
+          <tbody>${stats.map((s,i)=>`<tr>
+            <td style="color:var(--text-2)">${i+1}</td>
+            <td style="font-weight:600">${s.nome}</td>
+            <td>${fmtN(s.leads)}</td>
+            ${dc.propostas?`<td>${s.prop>0?fmtN(s.prop):'<span class="empty-cell">—</span>'}</td>`:''}
+            ${dc.vendas?`<td>${s.vendas>0?fmtN(s.vendas):'<span class="empty-cell">—</span>'}</td>`:''}
+            <td><span class="chip ${+s.conv>=20?'chip-green':+s.conv>=10?'chip-yellow':'chip-gray'}">${s.conv}%</span></td>
+            ${dc.receita?`<td>${s.receita>0?fmtBRL(s.receita):'<span class="empty-cell">—</span>'}</td>`:''}
+            ${dc.meta?`<td>${s.meta>0?fmtBRL(s.meta):'<span class="empty-cell">—</span>'}</td>`:''}
+            ${dc.meta?`<td>${s.metaPct!==null?`<span class="chip ${+s.metaPct>=100?'chip-green':+s.metaPct>=70?'chip-yellow':'chip-red'}">${s.metaPct}%</span>`:'<span class="empty-cell">—</span>'}</td>`:''}
+          </tr>`).join('')}</tbody>
         </table>
       </div>
     </div>
   `;
 
-  // ── LINE CHART ─────────────────────────
-  const lineDatasets = [{ label: 'Leads/Registros', data: leadsData }];
-  if (propostasData.some(v => v > 0)) lineDatasets.push({ label: 'Propostas', data: propostasData });
-  if (vendasData.some(v => v > 0))    lineDatasets.push({ label: 'Vendas', data: vendasData });
-  new Chart(document.getElementById('chart-line'), lineChartCfg(
-    dateLabels.length ? dateLabels : ['Sem dados de data'],
-    lineDatasets
-  ));
+  // Horizontal bar: ranking por vendas (sorted — one sequential hue)
+  const vendasVals = top.map(s=>s.vendas>0?s.vendas:s.leads);
+  const maxV = Math.max(...vendasVals)||1;
+  mkChart('ch-rank-vendas',{type:'bar',data:{
+    labels: top.map(s=>s.nome),
+    datasets:[{
+      label: dc.vendas?'Vendas Fechadas':'Leads',
+      data: vendasVals,
+      backgroundColor: vendasVals.map(v=>`rgba(51,140,237,${0.4+v/maxV*0.6})`),
+      borderRadius:4, borderSkipped:false
+    }]
+  },options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmtN(c.raw)}`}}},
+    scales:{x:{...scaleOpts('x'),beginAtZero:true},y:{...scaleOpts('y')}}
+  }});
 
-  // ── DONUT CHART ────────────────────────
-  const donutData = Object.keys(byStatus).length
-    ? { labels: Object.keys(byStatus), values: Object.values(byStatus) }
-    : Object.keys(byProduto).length
-    ? { labels: Object.keys(byProduto), values: Object.values(byProduto) }
-    : { labels: dateLabels.slice(-8), values: leadsData.slice(-8) };
+  // Horizontal bar: ranking por leads
+  const leadsVals = [...top].sort((a,b)=>b.leads-a.leads).map(s=>s.leads);
+  const leadsNames= [...top].sort((a,b)=>b.leads-a.leads).map(s=>s.nome);
+  const maxL = Math.max(...leadsVals)||1;
+  mkChart('ch-rank-leads',{type:'bar',data:{
+    labels: leadsNames,
+    datasets:[{
+      label:'Leads / Contatos',
+      data: leadsVals,
+      backgroundColor: leadsVals.map(v=>`rgba(0,168,136,${0.35+v/maxL*0.65})`),
+      borderRadius:4, borderSkipped:false
+    }]
+  },options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmtN(c.raw)}`}}},
+    scales:{x:{...scaleOpts('x'),beginAtZero:true},y:{...scaleOpts('y')}}
+  }});
+}
 
-  new Chart(document.getElementById('chart-donut'), doughnutCfg(donutData.labels, donutData.values));
+// ─────────────────────────────────────────────────────────
+//  TAB 3: IMPACTO NO NEGÓCIO
+// ─────────────────────────────────────────────────────────
+function buildImpacto(rows) {
+  const dc = _dc;
+  const pg = document.getElementById('page-impacto');
 
-  // ── BAR CHART (vendedor) ───────────────
-  if (dc.vendedor && document.getElementById('chart-vendedor')) {
-    const topVendedores = vendedorNames
-      .sort((a, b) => (byVendedor[b].leads - byVendedor[a].leads))
-      .slice(0, 10);
-    const datasets = [{ label: 'Leads', data: topVendedores.map(v => byVendedor[v].leads) }];
-    if (vendedorNames.some(v => byVendedor[v].vendas > 0))
-      datasets.push({ label: 'Vendas', data: topVendedores.map(v => byVendedor[v].vendas) });
-    new Chart(document.getElementById('chart-vendedor'), barChartCfg(topVendedores, datasets, topVendedores.length > 5));
+  // Pareto: motivos de contato / tags
+  const motivoCol = dc.motivo || dc.status || dc.produto;
+  let paretoData = [];
+  if (motivoCol) {
+    const byM = groupBy(rows, motivoCol);
+    paretoData = Object.entries(byM).map(([k,rs])=>({k,n:rs.length})).sort((a,b)=>b.n-a.n).slice(0,12);
   }
 
-  // ── FUNNEL ────────────────────────────
-  const funnelSteps = [
-    { label: 'Leads / Total',   value: totalLeads,                    color: '#6c63ff' },
-    { label: 'Ligações',        value: totalLigacoes || totalLeads,   color: '#a78bfa' },
-    { label: 'Propostas',       value: totalPropostas || Math.round(totalLeads * 0.3), color: '#38bdf8' },
-    { label: 'Vendas',          value: totalVendas    || 0,           color: '#00d4aa' },
-  ].filter(s => s.value > 0);
+  // Produto distribution
+  let prodData = [];
+  if (dc.produto && dc.produto !== motivoCol) {
+    const byP = groupBy(rows, dc.produto);
+    prodData = Object.entries(byP).map(([k,rs])=>({k,n:rs.length,receita:dc.receita?sumCol(rs,dc.receita):0})).sort((a,b)=>b.n-a.n);
+  }
 
-  const funnelMax = funnelSteps[0]?.value || 1;
-  const funnelEl = document.getElementById('funnel-wrap');
-  funnelEl.innerHTML = funnelSteps.map((s, i) => {
-    const pct = ((s.value / funnelMax) * 100).toFixed(0);
-    const convPct = i > 0 ? ((s.value / funnelSteps[i-1].value) * 100).toFixed(0) + '%' : '100%';
-    return `
-      <div class="funnel-step">
-        <div class="funnel-label">${s.label}</div>
-        <div class="funnel-bar-wrap">
-          <div class="funnel-bar" style="width:${pct}%;background:${s.color}">
-            ${s.value.toLocaleString('pt-BR')}
+  // Receita/meta summary stats
+  const receitaVals = dc.receita ? rows.map(r=>rawNum(r,dc.receita)).filter(v=>v>0) : [];
+  const med = receitaVals.length ? median(receitaVals) : 0;
+  const p90 = receitaVals.length ? pctile(receitaVals, 90) : 0;
+  const avg = receitaVals.length ? receitaVals.reduce((s,v)=>s+v,0)/receitaVals.length : 0;
+
+  pg.innerHTML = `
+    ${paretoData.length ? `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">${motivoCol ? `Top Motivos / ${motivoCol}` : 'Distribuição de Registros'} — Pareto</div>
+      <div class="chart-wrap" style="height:${Math.max(200,paretoData.length*30)}px"><canvas id="ch-pareto"></canvas></div>
+    </div>` : ''}
+
+    <div class="${prodData.length?'grid-2':''}">
+      ${prodData.length ? `
+      <div class="card">
+        <div class="card-title">Distribuição por Produto</div>
+        <div class="chart-wrap" style="height:${Math.max(160,prodData.length*28)}px"><canvas id="ch-prod"></canvas></div>
+      </div>` : ''}
+      ${receitaVals.length>1 ? `
+      <div class="card">
+        <div class="card-title">Estatísticas de Receita por Venda</div>
+        <div class="meter-list" style="margin-top:8px">
+          <div class="meter-row">
+            <div class="meter-top"><span class="meter-name">Mediana (valor típico)</span><span class="meter-nums" style="color:var(--text-1);font-weight:600">${fmtBRL(med)}</span></div>
+            <div class="sub" style="font-size:11px;color:var(--text-2);margin-top:2px">50% das vendas estão abaixo desse valor</div>
+          </div>
+          <div class="meter-row" style="margin-top:8px">
+            <div class="meter-top"><span class="meter-name">Média aritmética</span><span class="meter-nums" style="color:var(--text-1);font-weight:600">${fmtBRL(avg)}</span></div>
+            <div class="sub" style="font-size:11px;color:var(--text-2);margin-top:2px">Sensível a outliers — prefira a mediana</div>
+          </div>
+          <div class="meter-row" style="margin-top:8px">
+            <div class="meter-top"><span class="meter-name">P90 (teto dos 90%)</span><span class="meter-nums" style="color:var(--text-1);font-weight:600">${fmtBRL(p90)}</span></div>
+            <div class="sub" style="font-size:11px;color:var(--text-2);margin-top:2px">90% das vendas ficam abaixo desse valor</div>
+          </div>
+          <div class="meter-row" style="margin-top:8px">
+            <div class="meter-top"><span class="meter-name">Total de registros com valor</span><span class="meter-nums" style="color:var(--text-1);font-weight:600">${fmtN(receitaVals.length)}</span></div>
           </div>
         </div>
-        <div class="funnel-pct">${convPct}</div>
-      </div>`;
-  }).join('');
+      </div>` : ''}
+    </div>
 
-  // ── TABLE ────────────────────────────
-  window._tableRows = rows;
-  window._tableCols = cols;
-  renderTable(rows);
+    <div class="card" style="margin-top:16px">
+      <div class="table-search-row">
+        <div class="card-title" style="margin-bottom:0">Dados Completos (${rows.length} registros)</div>
+        <input class="search-input" placeholder="Buscar…" oninput="filterMainTable(this.value)"/>
+      </div>
+      <div class="table-wrap" id="main-table-wrap">
+        ${renderTableHTML(rows, _allData.cols, dc)}
+      </div>
+    </div>
+  `;
 
-  // ── STATUS DOT ───────────────────────
-  document.getElementById('status-dot').className = 'ok';
-  document.getElementById('last-update').innerHTML =
-    '<span id="status-dot" class="ok"></span>Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+  // Pareto horizontal bars — one hue sequential (blue 338ced)
+  if (paretoData.length && document.getElementById('ch-pareto')) {
+    const maxN = paretoData[0]?.n||1;
+    mkChart('ch-pareto',{type:'bar',data:{
+      labels: paretoData.map(d=>d.k),
+      datasets:[{
+        label:'Registros',
+        data:paretoData.map(d=>d.n),
+        backgroundColor:paretoData.map(d=>`rgba(51,140,237,${0.35+d.n/maxN*0.65})`),
+        borderRadius:4,borderSkipped:false
+      }]
+    },options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmtN(c.raw)} registros`}}},
+      scales:{x:{...scaleOpts('x'),beginAtZero:true},y:{...scaleOpts('y')}}
+    }});
+  }
 
-  // ── FILTER EVENTS ─────────────────────
-  const fv = document.getElementById('filter-vendedor');
-  const fs = document.getElementById('filter-status');
-  const fsh = document.getElementById('filter-sheet');
-  if (fv) fv.addEventListener('change', applyFilters);
-  if (fs) fs.addEventListener('change', applyFilters);
-  if (fsh) fsh.addEventListener('change', e => reloadData(e.target.value));
-}
-
-function renderTable(rows) {
-  const cols = window._tableCols;
-  const tbody = document.getElementById('table-body');
-  if (!tbody) return;
-  const dc = detectCols(cols);
-  tbody.innerHTML = rows.slice(0, 200).map(row => `
-    <tr>${cols.map(c => {
-      let v = row[c];
-      if (c === dc.data) v = fmt.date(v);
-      if (c === dc.receita && v) v = fmt.currency(v);
-      if (c === dc.status) {
-        const vl = String(v).toLowerCase();
-        const cls = vl.includes('venda') || vl.includes('fechado') || vl.includes('won') ? 'chip-green'
-          : vl.includes('perdi') || vl.includes('cancel') || vl.includes('lost') ? 'chip-red'
-          : vl.includes('proposta') || vl.includes('negoc') ? 'chip-yellow'
-          : 'chip-blue';
-        v = `<span class="chip ${cls}">${v}</span>`;
-      }
-      return `<td>${v !== null && v !== undefined && v !== '' ? v : '<span style="color:#3a3e5a">—</span>'}</td>`;
-    }).join('')}</tr>`).join('');
-}
-
-function filterTable(query) {
-  const q = query.toLowerCase();
-  const filtered = window._tableRows.filter(r =>
-    Object.values(r).some(v => String(v).toLowerCase().includes(q))
-  );
-  window._filteredRows = filtered;
-  renderTable(filtered);
-}
-
-function applyFilters() {
-  const fv = document.getElementById('filter-vendedor');
-  const fs = document.getElementById('filter-status');
-  let rows = window._tableRows;
-  const dc = detectCols(window._tableCols);
-  if (fv && fv.value && dc.vendedor)
-    rows = rows.filter(r => String(r[dc.vendedor]).trim() === fv.value);
-  if (fs && fs.value && dc.status)
-    rows = rows.filter(r => String(r[dc.status]).trim() === fs.value);
-  renderTable(rows);
-}
-
-// ─────────────────────────────────────────────
-//  MAIN LOAD
-// ─────────────────────────────────────────────
-async function reloadData(sheetName = '') {
-  const main = document.getElementById('main-content');
-  main.innerHTML = `<div class="state-box" id="loading-box">
-    <div class="spinner"></div>
-    <div class="msg">Buscando dados da planilha...</div>
-  </div>`;
-
-  try {
-    const { cols, rows } = await fetchSheetData(sheetName);
-
-    if (!rows.length) {
-      main.innerHTML = `<div class="state-box">
-        <div class="icon">📭</div>
-        <div class="msg">A planilha está vazia ou não há dados para exibir.<br>
-        Verifique se a aba correta está sendo lida.</div>
-      </div>`;
-      return;
-    }
-
-    buildDashboard(cols, rows, [sheetName]);
-
-  } catch (err) {
-    console.error(err);
-    main.innerHTML = `
-      <div class="state-box">
-        <div class="icon">⚠️</div>
-        <div style="font-size:15px;font-weight:600;color:#e8eaf6">Não foi possível carregar a planilha</div>
-        <div class="msg">
-          Erro: <code style="color:#ffd93d">${err.message}</code><br><br>
-          Para resolver, publique a planilha na web:<br>
-          <strong style="color:#e8eaf6">Arquivo → Compartilhar → Publicar na Web → Publicar</strong><br><br>
-          Ou verifique se o link de compartilhamento está como<br>
-          <strong style="color:#e8eaf6">"Qualquer pessoa com o link pode visualizar"</strong>.<br><br>
-          <a href="https://docs.google.com/spreadsheets/d/1AE7cJSlLadimVivpwPRyr8uUlz4zX3_aq14Vdvtc1J8/edit" target="_blank">
-            🔗 Abrir planilha
-          </a>
-        </div>
-      </div>`;
-    document.getElementById('status-dot').className = 'error';
-    document.getElementById('last-update').innerHTML = '<span id="status-dot" class="error"></span>Erro ao carregar';
+  // Produto bars — orange ramp (slot 2)
+  if (prodData.length && document.getElementById('ch-prod')) {
+    const maxP = prodData[0]?.n||1;
+    mkChart('ch-prod',{type:'bar',data:{
+      labels:prodData.map(d=>d.k),
+      datasets:[{
+        label:'Registros',
+        data:prodData.map(d=>d.n),
+        backgroundColor:prodData.map(d=>`rgba(231,102,36,${0.35+d.n/maxP*0.65})`),
+        borderRadius:4,borderSkipped:false
+      }]
+    },options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{...scaleOpts('x'),beginAtZero:true},y:{...scaleOpts('y')}}
+    }});
   }
 }
 
-// ── KICK OFF ──────────────────────────────────
-reloadData(SHEET_NAME);
+// ─────────────────────────────────────────────────────────
+//  SHARED HELPERS
+// ─────────────────────────────────────────────────────────
+function buildFunnelStages(rows, dc) {
+  // Try to build funnel from status col; fallback to estimated proportions
+  if (dc.status) {
+    const byS = groupBy(rows, dc.status);
+    const statusMap = {};
+    Object.entries(byS).forEach(([k,rs])=>{
+      const lk = k.toLowerCase();
+      const stage =
+        lk.includes('won')||lk.includes('ganho')||lk.includes('venda')||lk.includes('fechado')||lk.includes('closed') ? 'vendas' :
+        lk.includes('proposta')||lk.includes('oferta')||lk.includes('apresent')||lk.includes('nego')||lk.includes('proposta') ? 'propostas' :
+        lk.includes('qualif')||lk.includes('oport')||lk.includes('contato')||lk.includes('lead') ? 'leads' :
+        lk.includes('perdi')||lk.includes('lost')||lk.includes('cancel') ? null : 'leads';
+      if (stage) statusMap[stage] = (statusMap[stage]||0) + rs.length;
+    });
+    if (Object.keys(statusMap).length > 1) {
+      const stages = [];
+      if (statusMap.leads)    stages.push({nome:'Leads / Contatos', n:statusMap.leads});
+      if (statusMap.propostas)stages.push({nome:'Propostas',        n:statusMap.propostas});
+      if (statusMap.vendas)   stages.push({nome:'Vendas',           n:statusMap.vendas});
+      return stages;
+    }
+  }
+  // Fallback: use aggregated columns
+  const stages = [];
+  const tl = dc.leads    ? countNE(rows,dc.leads)    : rows.length;
+  const tp = dc.propostas? sumCol(rows,dc.propostas) : 0;
+  const tv = dc.vendas   ? sumCol(rows,dc.vendas)    : 0;
+  if (tl>0) stages.push({nome:'Leads / Contatos', n:Math.round(tl)});
+  if (tp>0) stages.push({nome:'Propostas',        n:Math.round(tp)});
+  if (tv>0) stages.push({nome:'Vendas Fechadas',  n:Math.round(tv)});
+  return stages;
+}
+
+function renderFunnel(elId, stages) {
+  const el = document.getElementById(elId);
+  if (!el || !stages.length) { if(el) el.innerHTML='<div style="color:var(--text-2);font-size:12px">Dados insuficientes para o funil.</div>'; return; }
+  const max = stages[0].n;
+  const colors = [PALETTE[0], PALETTE[2], PALETTE[5], PALETTE[1]];
+  el.innerHTML = stages.map((s,i)=>{
+    const pct = (s.n/max*100).toFixed(0);
+    const conv = i>0 ? ` → ${(s.n/stages[i-1].n*100).toFixed(0)}%` : '';
+    return `<div class="funnel-row">
+      <div class="funnel-step-name">${s.nome}</div>
+      <div class="funnel-track">
+        <div class="funnel-bar" style="width:${pct}%;background:${colors[i%colors.length]}">${fmtN(s.n)}</div>
+      </div>
+      <div class="funnel-pct-out">${conv}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildDateSeries(rows, dc) {
+  if (!dc.data) return {dateLabels:['Sem data'],leadsArr:[rows.length],propArr:[0],vendasArr:[0]};
+  const byD = {};
+  rows.forEach(r=>{
+    const k = String(r[dc.data]||'').trim() || 'N/D';
+    if (!byD[k]) byD[k]={leads:0,prop:0,vendas:0};
+    byD[k].leads++;
+    if(dc.propostas) byD[k].prop   += rawNum(r,dc.propostas);
+    if(dc.vendas)    byD[k].vendas += rawNum(r,dc.vendas);
+  });
+  const sorted = Object.keys(byD).filter(k=>k!=='N/D').sort();
+  return {
+    dateLabels: sorted.length ? sorted : ['Sem data'],
+    leadsArr:  sorted.map(d=>byD[d].leads),
+    propArr:   sorted.map(d=>byD[d].prop),
+    vendasArr: sorted.map(d=>byD[d].vendas),
+  };
+}
+
+function renderTableHTML(rows, cols, dc) {
+  const display = rows.slice(0,300);
+  return `<table id="main-table">
+    <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${display.map(row=>`<tr>${cols.map(c=>{
+      let v = row[c];
+      if (c===dc.status) {
+        const lv=(v||'').toLowerCase();
+        const cls=lv.includes('won')||lv.includes('ganho')||lv.includes('venda')||lv.includes('fechado')?'chip-green':
+          lv.includes('perdi')||lv.includes('lost')||lv.includes('cancel')?'chip-red':
+          lv.includes('proposta')||lv.includes('nego')?'chip-yellow':'chip-blue';
+        return `<td><span class="chip ${cls}">${v||'—'}</span></td>`;
+      }
+      return `<td>${v&&String(v).trim()?v:'<span class="empty-cell">—</span>'}</td>`;
+    }).join('')}</tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function filterMainTable(q) {
+  if (!_allData) return;
+  const rows = applyFilters();
+  const filtered = q ? rows.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q.toLowerCase()))) : rows;
+  const wrap = document.getElementById('main-table-wrap');
+  if (wrap) wrap.innerHTML = renderTableHTML(filtered, _allData.cols, _dc);
+}
+
+// ─────────────────────────────────────────────────────────
+//  TAB SWITCHING
+// ─────────────────────────────────────────────────────────
+let _activeTab = 'visao-geral';
+function switchTab(tab) {
+  _activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+tab));
+}
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+  switchTab(b.dataset.tab);
+  refreshAllTabs();
+}));
+
+function refreshAllTabs() {
+  if (!_allData) return;
+  const rows = applyFilters();
+  buildGeral(rows);
+  buildTime(rows);
+  buildImpacto(rows);
+  switchTab(_activeTab);
+}
+
+// ─────────────────────────────────────────────────────────
+//  STATUS BAR
+// ─────────────────────────────────────────────────────────
+function setStatus(state, msg) {
+  const dot = document.getElementById('dot');
+  const txt = document.getElementById('status-txt');
+  dot.className = 'dot ' + state;
+  txt.textContent = msg;
+}
+
+// ─────────────────────────────────────────────────────────
+//  MAIN LOAD
+// ─────────────────────────────────────────────────────────
+async function reload(sheetName='') {
+  document.getElementById('loading').style.display='flex';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  setStatus('', 'Carregando…');
+
+  try {
+    const data = await fetchSheet(sheetName);
+    _allData = data;
+    _dc = detectCols(data.cols);
+
+    document.getElementById('loading').style.display='none';
+    document.getElementById('filters-bar').style.display='flex';
+
+    // Reset and populate filters
+    ['f-vendedor','f-produto','f-status'].forEach(id=>{
+      const s=document.getElementById(id);
+      while(s.options.length>1) s.remove(1);
+    });
+    populateFilters(data.cols, data.rows);
+
+    refreshAllTabs();
+    switchTab('visao-geral');
+    setStatus('ok', `Atualizado ${new Date().toLocaleTimeString('pt-BR')}`);
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('loading').innerHTML = `
+      <div class="state-icon">⚠️</div>
+      <div class="state-title">Não foi possível carregar a planilha</div>
+      <div class="state-msg">
+        <strong>Erro:</strong> <code>${err.message}</code><br><br>
+        Para resolver, publique a planilha na web:<br>
+        <strong style="color:var(--text-1)">Arquivo → Compartilhar → Publicar na Web → Publicar</strong><br><br>
+        Isso é diferente de "Compartilhar link" — é um passo adicional que torna os dados acessíveis via API pública.<br><br>
+        <a href="https://docs.google.com/spreadsheets/d/${SHEET_ID}" target="_blank">🔗 Abrir planilha</a>
+      </div>`;
+    document.getElementById('loading').style.display='flex';
+    setStatus('err', 'Erro ao carregar');
+  }
+}
+
+reload(SHEET_NAME);
 </script>
 </body>
 </html>
